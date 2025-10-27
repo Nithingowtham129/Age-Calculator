@@ -1,0 +1,15 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.out
+
+
+# Logs and temp files
+*.log
+
+# Environment secrets
+.env
+secret.env
