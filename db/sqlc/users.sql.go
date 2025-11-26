@@ -11,21 +11,42 @@ import (
 	"time"
 )
 
-const createUser = `-- name: CreateUser :execresult
-insert into users (name, dob) values (?, ?)
+const createUser = `-- name: CreateUser :exec
+insert into users(email, password, name, role, dob) values (?, ?, ?, ?, ?)
 `
 
 type CreateUserParams struct {
-	Name string
-	Dob  time.Time
+	Email    string
+	Password string
+	Name     string
+	Role     sql.NullString
+	Dob      time.Time
 }
 
-func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (sql.Result, error) {
-	return q.db.ExecContext(ctx, createUser, arg.Name, arg.Dob)
+func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
+	_, err := q.db.ExecContext(ctx, createUser,
+		arg.Email,
+		arg.Password,
+		arg.Name,
+		arg.Role,
+		arg.Dob,
+	)
+	return err
+}
+
+const emailExists = `-- name: EmailExists :one
+select exists (select 1 from users where email = ?)
+`
+
+func (q *Queries) EmailExists(ctx context.Context, email string) (bool, error) {
+	row := q.db.QueryRowContext(ctx, emailExists, email)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const getAllUsers = `-- name: GetAllUsers :many
-select id, name, dob from users
+select id, email, password, name, role, created_at, updated_at, dob from users
 `
 
 func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
@@ -37,7 +58,16 @@ func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
 	var items []User
 	for rows.Next() {
 		var i User
-		if err := rows.Scan(&i.ID, &i.Name, &i.Dob); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Password,
+			&i.Name,
+			&i.Role,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Dob,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -51,18 +81,73 @@ func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
 	return items, nil
 }
 
-const getUserByID = `-- name: GetUserByID :one
-select id, name, dob from users where id = ?
+const getUserByEmail = `-- name: GetUserByEmail :one
+select id, email, password, name, role, created_at, updated_at, dob from users where email = ?
 `
 
-func (q *Queries) GetUserByID(ctx context.Context, id uint64) (User, error) {
-	row := q.db.QueryRowContext(ctx, getUserByID, id)
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
+	row := q.db.QueryRowContext(ctx, getUserByEmail, email)
 	var i User
-	err := row.Scan(&i.ID, &i.Name, &i.Dob)
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Password,
+		&i.Name,
+		&i.Role,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Dob,
+	)
 	return i, err
 }
 
-const updateUser = `-- name: UpdateUser :execresult
+const getUserRole = `-- name: GetUserRole :one
+select role from users where id = ?
+`
+
+func (q *Queries) GetUserRole(ctx context.Context, id uint64) (sql.NullString, error) {
+	row := q.db.QueryRowContext(ctx, getUserRole, id)
+	var role sql.NullString
+	err := row.Scan(&role)
+	return role, err
+}
+
+const updateAddressById = `-- name: UpdateAddressById :exec
+insert into addresses (user_id, line1, line2, city, state, postal_code, country)
+values (?, ?, ?, ?, ?, ?, ?)
+on duplicate key update
+  line1 = values(line1),
+  line2 = values(line2),
+  city  = values(city),
+  state = values(state),
+  postal_code = values(postal_code),
+  country = values(country)
+`
+
+type UpdateAddressByIdParams struct {
+	UserID     uint64
+	Line1      string
+	Line2      sql.NullString
+	City       string
+	State      string
+	PostalCode string
+	Country    string
+}
+
+func (q *Queries) UpdateAddressById(ctx context.Context, arg UpdateAddressByIdParams) error {
+	_, err := q.db.ExecContext(ctx, updateAddressById,
+		arg.UserID,
+		arg.Line1,
+		arg.Line2,
+		arg.City,
+		arg.State,
+		arg.PostalCode,
+		arg.Country,
+	)
+	return err
+}
+
+const updateUser = `-- name: UpdateUser :exec
 update users set name = ?, dob = ? where id = ?
 `
 
@@ -72,6 +157,7 @@ type UpdateUserParams struct {
 	ID   uint64
 }
 
-func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (sql.Result, error) {
-	return q.db.ExecContext(ctx, updateUser, arg.Name, arg.Dob, arg.ID)
+func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
+	_, err := q.db.ExecContext(ctx, updateUser, arg.Name, arg.Dob, arg.ID)
+	return err
 }

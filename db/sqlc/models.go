@@ -5,11 +5,30 @@
 package sqlc
 
 import (
+	"database/sql"
 	"time"
 )
 
+type Address struct {
+	ID         uint64
+	UserID     uint64
+	Line1      string
+	Line2      sql.NullString
+	City       string
+	State      string
+	PostalCode string
+	Country    string
+	CreatedAt  sql.NullTime
+	UpdatedAt  sql.NullTime
+}
+
 type User struct {
-	ID   uint64
-	Name string
-	Dob  time.Time
+	ID        uint64
+	Email     string
+	Password  string
+	Name      string
+	Role      sql.NullString
+	CreatedAt sql.NullTime
+	UpdatedAt sql.NullTime
+	Dob       time.Time
 }

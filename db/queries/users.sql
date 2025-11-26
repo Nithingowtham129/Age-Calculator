@@ -1,11 +1,28 @@
--- name: CreateUser :execresult
-insert into users (name, dob) values (?, ?);
+-- name: CreateUser :exec
+insert into users(email, password, name, role, dob) values (?, ?, ?, ?, ?);
 
--- name: GetUserByID :one
-select id, name, dob from users where id = ?;
+-- name: GetUserByEmail :one
+select * from users where email = ?;
+
+-- name: EmailExists :one
+select exists (select 1 from users where email = ?);
+
+-- name: UpdateUser :exec
+update users set name = ?, dob = ? where id = ?;
+
+-- name: GetUserRole :one
+select role from users where id = ?;
 
 -- name: GetAllUsers :many
 select * from users;
 
--- name: UpdateUser :execresult
-update users set name = ?, dob = ? where id = ?;
+-- name: UpdateAddressById :exec
+insert into addresses (user_id, line1, line2, city, state, postal_code, country)
+values (?, ?, ?, ?, ?, ?, ?)
+on duplicate key update
+  line1 = values(line1),
+  line2 = values(line2),
+  city  = values(city),
+  state = values(state),
+  postal_code = values(postal_code),
+  country = values(country);
