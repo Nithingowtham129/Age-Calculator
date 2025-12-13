@@ -1,14 +1,16 @@
 package middleware
 
 import (
-	"log"
 	"errors"
+	"log"
 	"strings"
-	"go.uber.org/zap"
-	"github.com/gofiber/fiber/v2"
-	"github.com/Nithingowtham129/Age-Calculator/internal/utils"
+	"time"
+
 	"github.com/Nithingowtham129/Age-Calculator/internal/logger"
+	"github.com/Nithingowtham129/Age-Calculator/internal/utils"
+	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
+	"go.uber.org/zap"
 )
 
 func AuthMiddleware(c *fiber.Ctx) error {
@@ -74,7 +76,7 @@ func AdminMiddleware(c *fiber.Ctx) error {
 
 	token := parts[1]
 
-	log.Println("Token fetched successfully: ",token)
+	log.Println("Token fetched successfully")
 
 	claims, err := utils.ValidateToken(token)
 	if err != nil {
@@ -104,22 +106,29 @@ func AdminMiddleware(c *fiber.Ctx) error {
 }
 
 func RequestidMiddleware(c *fiber.Ctx) error {
+    start := time.Now()
 
-	request_id := uuid.New().String()
-	c.Locals("request_id", request_id)
-	c.Set("X-Request-ID", request_id)
+    requestID := uuid.New().String()
+    c.Locals("request_id", requestID)
+    c.Set("X-Request-ID", requestID)
 
-	logger.Log.Info("Request started",
-	zap.String("request_id", request_id),
-	zap.String("method", c.Method()),)
+    logger.Log.Info("Request started",
+        zap.String("request_id", requestID),
+        zap.String("method", c.Method()),
+        zap.String("path", c.Path()),
+    )
 
-	err := c.Next()
+    err := c.Next()
 
-	logger.Log.Info("Request finished",
-    zap.String("request_id", request_id),
-    zap.String("method", c.Method()),
-    zap.Int("status", c.Response().StatusCode()),)
+    latency := time.Since(start)
 
-	return err
+    logger.Log.Info("Request finished",
+        zap.String("request_id", requestID),
+        zap.String("method", c.Method()),
+        zap.String("path", c.Path()),
+        zap.Int("status", c.Response().StatusCode()),
+        zap.Duration("latency", latency),
+    )
 
+    return err
 }

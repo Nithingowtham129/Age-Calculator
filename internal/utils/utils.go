@@ -19,6 +19,8 @@ func NullStringToString(ns sql.NullString) string {
 	return ""
 }
 
+
+
 func StringToNullString(s string) sql.NullString {
 	if s == "" {
 		return sql.NullString{Valid: false}
