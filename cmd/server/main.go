@@ -4,11 +4,11 @@ import (
 	"database/sql"
 	"log"
 	"os"
-	"github.com/Nithingowtham129/Age-Calculator/internal/routes"
 	"github.com/Nithingowtham129/Age-Calculator/internal/logger"
+	"github.com/Nithingowtham129/Age-Calculator/internal/routes"
+	_ "github.com/go-sql-driver/mysql"
 	"github.com/gofiber/fiber/v2"
 	"github.com/joho/godotenv"
-	_ "github.com/go-sql-driver/mysql"
 )
 
 func main() {
@@ -23,7 +23,6 @@ func main() {
 		log.Fatal("error loading env file, closing application: ", err)
 	}
 	dsn := os.Getenv("DB_DSN")
-	log.Println("DB_DSN:", dsn)
 	log.Println("environment variables loaded successfully")
 
 	db,err := sql.Open("mysql",dsn)

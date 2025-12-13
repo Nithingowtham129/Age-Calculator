@@ -14,7 +14,16 @@ update users set name = ?, dob = ? where id = ?;
 select role from users where id = ?;
 
 -- name: GetAllUsers :many
-select * from users;
+select * from users limit ? offset ?;
+
+-- name: UserExists :one
+select count(1) as count from users where id = ?;
+
+-- name: GetUserById :one
+select * from users where id = ?;
+
+-- name: DeleteById :exec
+delete from users where id = ?;
 
 -- name: UpdateAddressById :exec
 insert into addresses (user_id, line1, line2, city, state, postal_code, country)

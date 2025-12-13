@@ -34,6 +34,15 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) error {
 	return err
 }
 
+const deleteById = `-- name: DeleteById :exec
+delete from users where id = ?
+`
+
+func (q *Queries) DeleteById(ctx context.Context, id uint64) error {
+	_, err := q.db.ExecContext(ctx, deleteById, id)
+	return err
+}
+
 const emailExists = `-- name: EmailExists :one
 select exists (select 1 from users where email = ?)
 `
@@ -46,11 +55,16 @@ func (q *Queries) EmailExists(ctx context.Context, email string) (bool, error) {
 }
 
 const getAllUsers = `-- name: GetAllUsers :many
-select id, email, password, name, role, created_at, updated_at, dob from users
+select id, email, password, name, role, created_at, updated_at, dob from users limit ? offset ?
 `
 
-func (q *Queries) GetAllUsers(ctx context.Context) ([]User, error) {
-	rows, err := q.db.QueryContext(ctx, getAllUsers)
+type GetAllUsersParams struct {
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) GetAllUsers(ctx context.Context, arg GetAllUsersParams) ([]User, error) {
+	rows, err := q.db.QueryContext(ctx, getAllUsers, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -87,6 +101,26 @@ select id, email, password, name, role, created_at, updated_at, dob from users w
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
 	row := q.db.QueryRowContext(ctx, getUserByEmail, email)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Password,
+		&i.Name,
+		&i.Role,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Dob,
+	)
+	return i, err
+}
+
+const getUserById = `-- name: GetUserById :one
+select id, email, password, name, role, created_at, updated_at, dob from users where id = ?
+`
+
+func (q *Queries) GetUserById(ctx context.Context, id uint64) (User, error) {
+	row := q.db.QueryRowContext(ctx, getUserById, id)
 	var i User
 	err := row.Scan(
 		&i.ID,
@@ -160,4 +194,15 @@ type UpdateUserParams struct {
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
 	_, err := q.db.ExecContext(ctx, updateUser, arg.Name, arg.Dob, arg.ID)
 	return err
+}
+
+const userExists = `-- name: UserExists :one
+select count(1) as count from users where id = ?
+`
+
+func (q *Queries) UserExists(ctx context.Context, id uint64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, userExists, id)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
